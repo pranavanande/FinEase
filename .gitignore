@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.chainlit/
+.env
+*.xlsx
+structured_data.json
+computation_output.json
+modelling_output.json
+.DS_Store
