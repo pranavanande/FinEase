@@ -267,7 +267,7 @@ body.lx { background: #000; }
   background: rgba(16, 20, 56, .42); border: 1px solid rgba(255, 255, 255, .24); backdrop-filter: blur(14px); color: #fff; }
 .lx-chip-ic { width: 1.7em; height: 1.7em; border-radius: 50%; background: #fff; color: #101322; display: grid; place-items: center;
   font-size: .78em; font-weight: 700; }
-.lx-card { position: absolute; right: 56px; top: 50%; width: 410px; padding: 22px 24px; border-radius: 20px; color: #fff;
+.lx-card { position: absolute; right: 56px; top: calc(50% - 76px);  /* ~2 cm higher so it clears the tagline below */ width: 410px; padding: 22px 24px; border-radius: 20px; color: #fff;
   background: linear-gradient(140deg, rgba(58, 70, 170, .5), rgba(14, 16, 36, .55));
   border: 1px solid rgba(255, 255, 255, .16); backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 24px 70px rgba(0, 0, 0, .45); }
 .lx-card-top { display: flex; justify-content: space-between; align-items: center; }
