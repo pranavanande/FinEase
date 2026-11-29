@@ -7,3 +7,14 @@ structured_data.json
 computation_output.json
 modelling_output.json
 .DS_Store
+
+# local working files, not part of the app
+.pytest_cache/
+screener_dump_*.json
+test_screener.py
+app_backup_*.py
+compute_backup_*/
+compute/discover_screener.py
+compute/structured_data.json
+data/excluded/
+raw_*.json

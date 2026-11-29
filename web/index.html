@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FinEase — Ratio analysis for Indian listed companies</title>
+  <meta name="description" content="Enter an NSE symbol. FinEase computes five years of financial ratios from screener.in data and explains them in plain English, with every number checked.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='22' font-size='18' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3EF%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="landing lx">
+
+  <!-- ===================== hero ===================== -->
+  <section class="lx-hero">
+    <div class="lx-frame">
+      <canvas id="ribbon" aria-hidden="true"></canvas>
+      <div class="lx-shade" aria-hidden="true"></div>
+
+      <nav class="lx-nav">
+        <a class="lx-logo" href="/"><span class="logo">F</span>FinEase</a>
+        <div class="lx-links"><a href="#features">Features</a><a href="#how">How it works</a><a href="#method">Method</a><a href="/app#/peers">Peers</a></div>
+        <a class="lx-pill-btn" href="/app">Open the app</a>
+      </nav>
+
+      <div class="lx-body">
+        <h1 class="lx-title">
+          <span class="lx-line">Ratio Analysis for</span>
+          <span class="lx-line">Every <span class="lx-chip"><span class="lx-chip-ic">₹</span>Listed</span> Indian</span>
+          <span class="lx-line"><span class="lx-chip"><span class="lx-chip-ic">✓</span>Number-checked</span> Company.</span>
+        </h1>
+
+        <form class="lx-card" id="hero-form" aria-label="Analyse a company">
+          <div class="lx-card-top"><span class="lx-card-brand"><span class="logo sm">F</span>FinEase</span><span class="lx-card-tag">Live data</span></div>
+          <div class="lx-card-label">Analyse a company</div>
+          <div class="lx-card-row">
+            <input id="hero-input" placeholder="NSE symbol, e.g. INFY" autocomplete="off" aria-label="NSE symbol">
+            <button type="submit">Analyse</button>
+          </div>
+          <div class="lx-card-chips">
+            <a href="/app#/report/ASIANPAINT">ASIANPAINT</a><a href="/app#/report/TCS">TCS</a><a href="/app#/report/MARUTI">MARUTI</a><a href="/app#/report/HINDUNILVR">HINDUNILVR</a>
+          </div>
+          <div class="lx-card-foot"><span>Source: screener.in</span><span>5 years · ₹ crore</span></div>
+        </form>
+
+        <div class="lx-bottom">
+          <div class="lx-stats">
+            <div><b>5 yrs</b><span>Statements per company</span></div>
+            <div><b>20+</b><span>Ratios, each with its formula</span></div>
+          </div>
+          <p class="lx-tagline">Statements in, clear ratio insight out. Python does the maths; the language model only explains it,
+            and every number it writes is checked.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== sections ===================== -->
+  <section class="l-section" id="features">
+    <h2>Everything a ratio analysis needs</h2>
+    <p class="lead">One page per company: the numbers, what moved them, and what to check next.</p>
+    <div class="features">
+      <div class="feature"><div class="ic">%</div><h3>Ratios with formulas</h3>
+        <p>Profitability, leverage, working-capital days, cash conversion and per-share figures, each shown with its formula.</p></div>
+      <div class="feature"><div class="ic">●</div><h3>Health scorecard</h3>
+        <p>Green, amber and red ratings on eleven key ratios, so problems stand out at a glance.</p></div>
+      <div class="feature"><div class="ic">↕</div><h3>Profit bridge</h3>
+        <p>A line-by-line walk from last year's net profit to this year's: revenue, costs, other income, tax.</p></div>
+      <div class="feature"><div class="ic">≡</div><h3>Peer comparison</h3>
+        <p>Put 2–4 companies side by side on the same ratios, with the best value in each row highlighted.</p></div>
+      <div class="feature"><div class="ic">✎</div><h3>Number-checked writing</h3>
+        <p>Gemini explains the ratios. A checker matches every number it writes against the computed data and flags any that don't match.</p></div>
+      <div class="feature"><div class="ic">⤓</div><h3>Excel model</h3>
+        <p>Download the statements, ratios and a DCF template as a workbook whose every line links back to screener's figures.</p></div>
+    </div>
+  </section>
+
+  <section class="l-section" id="how">
+    <h2>How it works</h2>
+    <p class="lead">Python does the maths; the language model only explains it.</p>
+    <div class="steps">
+      <div class="step"><h3>Fetch</h3><p>Five years of P&amp;L, balance sheet and cash flow from screener.in, including every expandable line item.</p></div>
+      <div class="step"><h3>Compute</h3><p>Ratios, scorecard, DuPont split, profit bridge and findings, all in deterministic Python.</p></div>
+      <div class="step"><h3>Explain</h3><p>Gemini writes the analysis from the computed data only; numbers it uses are verified before you see them.</p></div>
+    </div>
+  </section>
+
+  <section class="l-section" id="method">
+    <h2>Method and limits</h2>
+    <p class="lead">Ratios use year-end balances except ROE, ROA and asset turnover, which use averages. Scorecard thresholds are generic
+      for non-financial companies, and sector ranges are FinEase's indicative bands, not an official benchmark. Banks and NBFCs get
+      ratios that suit them only partly. FinEase does not give investment advice.</p>
+  </section>
+
+  <footer class="l-foot"><span>FinEase · MBA empirical study project</span><span>Data: screener.in · Ratios computed in Python · Text: Google Gemini</span></footer>
+
+  <script>
+    document.getElementById("hero-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var s = document.getElementById("hero-input").value.trim().toUpperCase();
+      if (s) location.href = "/app#/report/" + encodeURIComponent(s);
+      else document.getElementById("hero-input").focus();
+    });
+  </script>
+  <script src="/static/ribbon.js"></script>
+</body>
+</html>

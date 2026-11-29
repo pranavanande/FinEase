@@ -7,6 +7,10 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side, numbers
 from openpyxl.utils import get_column_letter
 import json, sys, os
+try:
+    from compute.financial_modelling import compute_dcf, DEFAULT_TAX_RATE
+except ImportError:
+    from financial_modelling import compute_dcf, DEFAULT_TAX_RATE
 
 
 HEADER_FILL = PatternFill(start_color="1B4F72", end_color="1B4F72", fill_type="solid")
@@ -169,7 +173,7 @@ def build_excel(structured_data, output_path="FinEase_Model.xlsx"):
     ws2.cell(row=1,column=1).font = Font(name="Calibri", size=14, bold=True, color="2E86C1")
 
     r = 3
-    ws2.cell(row=r, column=1, value="Ratio"); 
+    ws2.cell(row=r, column=1, value="Ratio (year-end balances)"); 
     for i, p in enumerate(periods): ws2.cell(row=r, column=i+2, value=p)
     style_header_row(ws2, r, n+1)
 
@@ -235,13 +239,23 @@ def build_excel(structured_data, output_path="FinEase_Model.xlsx"):
     latest_bs = stmts.get("balance_sheet",{}).get(latest,{}) if latest else {}
     latest_cf = stmts.get("cash_flow",{}).get(latest,{}) if latest else {}
 
-    ebit_val = latest_pl.get("ebit") or 0
-    dep_val = latest_pl.get("depreciation_amortization") or 0
-    capex_val = latest_cf.get("cash_from_investing") or 0
-    debt_val = latest_bs.get("total_borrowings") or 0
-    cash_val = latest_bs.get("cash_and_equivalents") or 0
-    equity_val = latest_bs.get("total_shareholders_equity") or 0
-    shares_val = latest_bs.get("number_of_shares") or 1
+    # Use the SAME inputs and method as the Python DCF, so app and workbook agree.
+    dcf = compute_dcf(structured_data, {})
+    base = dcf.get("base_inputs", {}) if "error" not in dcf else {}
+    w = dcf.get("wacc", {})
+    mkt = structured_data.get("market_data", {}) or {}
+    cfo_val = base.get("cfo")
+    int_val = base.get("interest")
+    capex_val = base.get("capex")
+    debt_val = latest_bs.get("total_borrowings")
+    cash_val = latest_bs.get("cash_and_equivalents")
+    equity_val = w.get("equity_value_for_weights")
+    shares_val = latest_bs.get("number_of_shares") or mkt.get("shares_outstanding_cr")
+    tax_default = w.get("tax_rate_pct", round(DEFAULT_TAX_RATE * 100, 2))
+    price_default = mkt.get("current_price") or 0
+    if "error" in dcf:
+        ws3.cell(row=2, column=1, value=f"Note: DCF inputs incomplete — {dcf['error']}. Fill the blank base-year cells to use this sheet.")
+        ws3.cell(row=2, column=1).font = Font(name="Calibri", size=10, italic=True, color="A32D2D")
 
     # ASSUMPTIONS SECTION (yellow = editable by user)
     r = 3
@@ -249,7 +263,7 @@ def build_excel(structured_data, output_path="FinEase_Model.xlsx"):
     style_section_row(ws3, r, 3)
 
     assumptions = [
-        (4, "Tax Rate (%)", 25.17),
+        (4, "Tax Rate (%)", tax_default),
         (5, "Risk-Free Rate (%)", 7.10),
         (6, "Equity Risk Premium (%)", 6.50),
         (7, "Beta", 1.00),
@@ -260,7 +274,7 @@ def build_excel(structured_data, output_path="FinEase_Model.xlsx"):
         (12, "Year 3 Growth (%)", 8.0),
         (13, "Year 4 Growth (%)", 7.0),
         (14, "Year 5 Growth (%)", 6.0),
-        (15, "Current Market Price (per share)", 0),
+        (15, "Current Market Price (per share)", price_default),
     ]
     for row_n, label, default in assumptions:
         ws3.cell(row=row_n, column=1, value=label).font = NORMAL_FONT
@@ -270,13 +284,15 @@ def build_excel(structured_data, output_path="FinEase_Model.xlsx"):
     # BASE DATA
     r = 17
     ws3.cell(row=r, column=1, value="BASE YEAR DATA"); style_section_row(ws3, r, 3)
-    base_data = [(18,"Base Year",latest),(19,"EBIT",ebit_val),(20,"Depreciation",dep_val),
-                 (21,"CapEx (Investing CF)",capex_val),(22,"Total Debt",debt_val),
-                 (23,"Cash & Equivalents",cash_val),(24,"Equity",equity_val),
+    base_data = [(18,"Base Year",latest),(19,"Cash from Operations",cfo_val),(20,"Interest (Finance Costs)",int_val),
+                 (21,"CapEx (" + ("reported" if "reported" in dcf.get("fcff_method","") else "proxy: ΔFixed Assets + Dep") + ")",capex_val),
+                 (22,"Total Debt",debt_val),(23,"Cash & Equivalents (blank = not available)",cash_val),
+                 (24,"Equity Value for Weights (" + w.get("weight_basis","n/a") + ")",equity_val),
                  (25,"Shares Outstanding (Cr)",shares_val)]
     for row_n, label, val in base_data:
         ws3.cell(row=row_n, column=1, value=label).font = NORMAL_FONT
         ws3.cell(row=row_n, column=2, value=val).font = NORMAL_FONT
+        if val is None: ws3.cell(row=row_n, column=2).fill = INPUT_FILL
         ws3.cell(row=row_n, column=2).number_format = NUM_FMT
         ws3.cell(row=row_n, column=2).border = THIN_BORDER
 
@@ -284,22 +300,22 @@ def build_excel(structured_data, output_path="FinEase_Model.xlsx"):
     r = 27
     ws3.cell(row=r, column=1, value="WACC CALCULATION"); style_section_row(ws3, r, 3)
     ws3.cell(row=28, column=1, value="Equity Weight").font = NORMAL_FONT
-    ws3.cell(row=28, column=2, value="=B24/(B24+B22)"); style_data_cell(ws3,28,2,PCT_FMT)
+    ws3.cell(row=28, column=2, value="=B24/(B24+B22)*100"); style_data_cell(ws3,28,2,PCT_FMT)
     ws3.cell(row=29, column=1, value="Debt Weight").font = NORMAL_FONT
-    ws3.cell(row=29, column=2, value="=B22/(B24+B22)"); style_data_cell(ws3,29,2,PCT_FMT)
+    ws3.cell(row=29, column=2, value="=B22/(B24+B22)*100"); style_data_cell(ws3,29,2,PCT_FMT)
     ws3.cell(row=30, column=1, value="Cost of Equity (%)").font = NORMAL_FONT
     ws3.cell(row=30, column=2, value="=B5+B7*B6"); style_data_cell(ws3,30,2,PCT_FMT)
     ws3.cell(row=31, column=1, value="After-Tax Cost of Debt (%)").font = NORMAL_FONT
     ws3.cell(row=31, column=2, value="=B8*(1-B4/100)"); style_data_cell(ws3,31,2,PCT_FMT)
     ws3.cell(row=32, column=1, value="WACC (%)").font = BOLD_FONT
-    ws3.cell(row=32, column=2, value="=B28*B30+B29*B31")
+    ws3.cell(row=32, column=2, value="=(B28*B30+B29*B31)/100")
     ws3.cell(row=32, column=2).font = BOLD_FONT; style_data_cell(ws3,32,2,PCT_FMT)
 
     # FCFF PROJECTION
     r = 34
     ws3.cell(row=r, column=1, value="FCFF PROJECTION"); style_section_row(ws3, r, 7)
-    ws3.cell(row=35, column=1, value="Base FCFF").font = BOLD_FONT
-    ws3.cell(row=35, column=2, value="=B19*(1-B4/100)+B20+B21")
+    ws3.cell(row=35, column=1, value="Base FCFF = CFO + Interest×(1−t) − CapEx").font = BOLD_FONT
+    ws3.cell(row=35, column=2, value="=B19+B20*(1-B4/100)-B21")
     ws3.cell(row=35, column=2).font = BOLD_FONT; ws3.cell(row=35,column=2).number_format = NUM_FMT
 
     # Year headers
@@ -349,7 +365,7 @@ def build_excel(structured_data, output_path="FinEase_Model.xlsx"):
         (49, "Plus: Cash", "=B23"),
         (50, "Equity Value", "=B47-B48+B49"),
         (51, "Shares Outstanding (Cr)", "=B25"),
-        (52, "Intrinsic Value per Share", "=IF(B51>0,B50/B51,0)"),
+        (52, "Intrinsic Value per Share", '=IF(B51>0,B50/B51,"N/A — enter shares in B25")'),
     ]
     for row_n, label, formula in val_rows:
         ws3.cell(row=row_n, column=1, value=label).font = NORMAL_FONT

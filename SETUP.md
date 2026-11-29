@@ -1,78 +1,54 @@
-# FinEase — Complete Setup Guide
+# FinEase — setup
 
-## Architecture: 7 Agents
+FinEase computes financial ratios for Indian listed companies in Python from screener.in data,
+and uses Gemini only to explain them in plain language. Every number Gemini writes is checked
+against the computed data.
+
+## Pipeline
 
 ```
-User Input
-    │
-    ▼
-┌──────────────────────────┐
-│ Agent 1: ORCHESTRATOR     │  Python — routes tasks
-│ (app.py detect_intent)    │
-└───────────┬──────────────┘
-            │
-  ┌─────────┼──────────┬───────────┐
-  ▼         ▼          ▼           ▼
-Agent 2   Agent 3    Agent 4    Agent 5
-Yahoo     CSV        Ratio      Modelling
-Finance   Parser     Engine     Engine
-Fetcher              20+ ratios DCF, DuPont
-(Python)  (Python)   YoY growth Altman Z
-                     (Python)   (Python)
-  │         │          │           │
-  └─────────┴─────┬────┴───────────┘
-                  │
-          ┌───────┼────────┐
-          ▼       ▼        ▼
-       Agent 6  Agent 7
-       Gemini   Excel
-       LLM      Builder
-       Insights Live formulas
-       Benchmark .xlsx download
-       (API)    (Python+openpyxl)
+symbol / CSV
+   │
+   ▼
+Router (compute/router.py) ──► Fetcher (compute/screener_fetch.py)
+                                 saved study data: data/snapshots/   live: screener.in (+ '+' breakdowns)
+                                 fallback: Yahoo Finance
+   │
+   ▼
+Ratio engine (financial_engine.py) ── profitability, DuPont, leverage, working-capital days, cash flow
+Smart analysis (smart_analysis.py) ── scorecard, profit bridge, findings, contradictions
+Sector benchmark (benchmark.py) ───── verdicts decided in Python
+   │
+   ├──► Excel model (finease_excel.py): statements linked to screener data, ratios, forecast, DCF
+   └──► Narration (narration.py): Gemini writes the ratio analysis and sector commentary;
+        grounding.py checks every number; a draft with unmatched numbers is rewritten once
 ```
 
-## Setup (5 minutes)
+## Run on your Mac
 
-### Step 1: Create environment
-conda create -n finease python=3.12 -y
-conda activate finease
+    conda create -n finease python=3.12 -y      # first time only
+    conda activate finease
+    cd ~/Desktop/EMPIRICAL/finease-final
+    pip install -r requirements.txt
+    export GEMINI_API_KEY=your_key
+    uvicorn server:app --reload --port 8000     # web app: http://localhost:8000
 
-### Step 2: Install dependencies
-pip install -r requirements.txt
+The older chat interface still works: `chainlit run app.py -w`.
 
-### Step 3: Get Gemini API key (free)
-Go to: https://aistudio.google.com/apikey
-Create key, copy it.
+## Study companies
 
-### Step 4: Run
-export GEMINI_API_KEY="your-key"
-chainlit run app.py -w
+The 15 study companies are listed in `compute/study.py`. Their screener data is saved in
+`data/snapshots/`, so every tester sees the same numbers. To refresh it:
 
-### Step 5: Open http://localhost:8000
+    python scripts/build_snapshots.py
 
-## Commands
+Optional: save the Gemini write-ups for them as well (`python scripts/build_narratives.py`).
 
-| Command | What it does |
-|---|---|
-| `Analyse HINDUNILVR` | Full analysis: fetch, ratios, models, insights, Excel |
-| `Analyse TCS sector IT` | + sector benchmarking |
-| `Analyse Titan` | Auto-detects from Yahoo Finance |
-| `Download Excel for INFY` | Just the Excel file with live formulas |
-| Upload CSV + "Analyse this" | Parses CSV, computes, generates insights |
-| `Compare against pharma` | Benchmarks last analysed company |
-| `Value this at price 2500` | DCF with market price comparison |
+## Tests
 
-## Using Claude Code
+    python -m pytest tests -q
 
-Claude Code is for BUILDING this project, not running it.
-Your workflow:
-1. Open Claude Code in the finease-final folder
-2. Ask Claude Code to add features, fix bugs, improve prompts
-3. Run `chainlit run app.py -w` to test
-4. Your batchmates use the Chainlit web UI at localhost:8000
+## Deploy (Render)
 
-To install Claude Code:
-npm install -g @anthropic-ai/claude-code
-cd ~/Desktop/EMPIRICAL/finease-final
-claude
+Push to GitHub; Render starts `uvicorn server:app` (see Procfile). Set `GEMINI_API_KEY` in
+Render's Environment settings. Optional: `GEMINI_FALLBACK_MODEL`, `FINEASE_LIVE=1` (ignore saved data).

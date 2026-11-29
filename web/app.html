@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FinEase — Ratio analysis for Indian companies</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Ctext x='16' y='22' font-size='18' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3EF%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- bundled locally (Chart.js 4.4.1 MIT, marked 12.0.2 MIT, DOMPurify 3.1.6 Apache-2.0/MPL-2.0) -->
+  <script src="/static/vendor/chart.umd.js"></script>
+  <script src="/static/vendor/marked.min.js"></script>
+  <script src="/static/vendor/purify.min.js"></script>
+</head>
+<body class="app">
+<div class="app-bg" aria-hidden="true"><canvas id="ribbon" data-background></canvas></div>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="logo">F</span><span>Fin<b>Ease</b></span></a>
+    <div class="nav-label">Main</div>
+    <nav class="nav">
+      <a href="#/dashboard" data-route="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard</a>
+      <a href="#/analyse" data-route="analyse">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        Analyse company</a>
+      <a href="#/peers" data-route="peers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        Peer comparison</a>
+    </nav>
+    <div class="foot">Data: screener.in · Ratios computed in Python · Written analysis by Gemini, number-checked</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Dashboard</h1>
+        <div class="sub" id="page-sub"></div>
+      </div>
+      <div class="spacer"></div>
+      <form class="search" id="top-search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8b98b5" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="top-search-input" placeholder="NSE symbol, e.g. INFY" autocomplete="off" aria-label="Company symbol">
+      </form>
+    </header>
+    <div class="content" id="view"></div>
+  </main>
+</div>
+<script src="/static/app.js"></script>
+<script src="/static/ribbon.js"></script>
+</body>
+</html>
