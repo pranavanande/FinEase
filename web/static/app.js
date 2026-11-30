@@ -423,9 +423,9 @@
     lazyChart($("#c-pl"), {
       type: "bar",
       data: { labels: s.periods, datasets: [
-        { label: "Revenue", data: s.revenue, backgroundColor: "rgba(79,107,255,.85)", borderRadius: 6 },
-        { label: "EBITDA", data: s.ebitda, backgroundColor: "rgba(158,140,255,.85)", borderRadius: 6 },
-        { label: "Net profit", data: s.net_profit, backgroundColor: "rgba(255,138,76,.85)", borderRadius: 6 }] },
+        { label: "Revenue", data: s.revenue, backgroundColor: "rgba(31,120,209,.85)", borderRadius: 6 },
+        { label: "EBITDA", data: s.ebitda, backgroundColor: "rgba(60,190,175,.85)", borderRadius: 6 },
+        { label: "Net profit", data: s.net_profit, backgroundColor: "rgba(140,203,230,.85)", borderRadius: 6 }] },
       options: { maintainAspectRatio: false, animation: stagger(140, 60), plugins: { legend: { position: "bottom" },
         tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw === null ? "N/A" : money(c.raw) + " Cr"}` } } },
         scales: { y: { ticks: { callback: (v) => money(v) } }, x: { grid: { display: false } } } },
@@ -433,7 +433,7 @@
   }
   function drawReturns(r) {
     const s = r.series;
-    const ds = [["EBITDA margin", s.ebitda_margin, "#6f8cff"], ["Net margin", s.net_margin, "#b3a6ff"],
+    const ds = [["EBITDA margin", s.ebitda_margin, "#3f95dc"], ["Net margin", s.net_margin, "#5fd0c0"],
       ["ROE", s.roe, "#4ade80"], ["ROCE", s.roce, "#ff9a5c"]].filter((d) => d[1].some(isNum));
     lazyChart($("#c-ret"), {
       type: "line",
@@ -445,13 +445,13 @@
   }
   function drawBridge(b) {
     const labels = [`Net profit ${b.period.split(" → ")[0]}`], data = [], colors = [];
-    data.push([0, b.starting_pat]); colors.push("rgba(79,107,255,.9)");
+    data.push([0, b.starting_pat]); colors.push("rgba(31,120,209,.9)");
     let run = b.starting_pat;
     b.components.forEach((c) => {
       labels.push(c.item.replace(" (incl. exceptional items)", "")); data.push([run, run + c.impact_on_pat]);
       colors.push(c.impact_on_pat >= 0 ? "rgba(34,197,94,.8)" : "rgba(239,68,68,.8)"); run += c.impact_on_pat;
     });
-    labels.push(`Net profit ${b.period.split(" → ")[1]}`); data.push([0, b.ending_pat]); colors.push("rgba(79,107,255,.9)");
+    labels.push(`Net profit ${b.period.split(" → ")[1]}`); data.push([0, b.ending_pat]); colors.push("rgba(31,120,209,.9)");
     lazyChart($("#c-bridge"), {
       type: "bar",
       data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 3, borderSkipped: false }] },
@@ -531,7 +531,7 @@
       chart = new Chart($("#c-peer"), {
         type: "bar",
         data: { labels: ok.map((r) => r.symbol), datasets: [{ label: col.label, data: ok.map((r) => r.values[key]),
-          backgroundColor: ok.map((r) => (col.best === r.symbol ? "rgba(74,222,128,.85)" : "rgba(79,107,255,.85)")), borderRadius: 8 }] },
+          backgroundColor: ok.map((r) => (col.best === r.symbol ? "rgba(74,222,128,.85)" : "rgba(31,120,209,.85)")), borderRadius: 8 }] },
         options: { maintainAspectRatio: false, animation: stagger(150), plugins: { legend: { display: false },
           tooltip: { callbacks: { label: (c) => fmt(c.raw, col.unit) } } }, scales: { x: { grid: { display: false } } } },
       });

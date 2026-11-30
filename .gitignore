@@ -18,3 +18,4 @@ compute/discover_screener.py
 compute/structured_data.json
 data/excluded/
 raw_*.json
+.palette_backup/

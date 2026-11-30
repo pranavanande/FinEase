@@ -25,17 +25,17 @@
     "  float ad=abs(d);",
     "  float body=1.-smoothstep(.9,1.,ad);",
     "  float shade=cos(clamp(d,-1.,1.)*1.5708);",            // rounded, tube-like shading
-    "  vec3 deep=vec3(.03,.05,.32), blue=vec3(.18,.32,.98), violet=vec3(.62,.52,1.);",
+    "  vec3 deep=vec3(.02,.07,.22), blue=vec3(.07,.36,.80), violet=vec3(.16,.68,.62);",
     "  vec3 col=mix(deep,blue,smoothstep(-.9,.4,d));",
     "  col=mix(col,violet,smoothstep(.15,.95,d)*.85);",
     "  col*=.45+.75*shade;",
     "  float rim=smoothstep(.55,.98,ad)*body;",                // iridescent edge
     "  vec3 iri=.5+.5*cos(6.2831*(vec3(.02,.12,.28)+d*.35+phase+p.x*.18));",
-    "  iri=mix(iri,vec3(1.,.48,.22),.45);",
+    "  iri=mix(iri,vec3(.25,.85,.78),.45);",
     "  col+=rim*iri*1.15;",
     "  float spec=exp(-pow((d+.4)*7.,2.));",                 // glossy highlight streak
-    "  col+=spec*vec3(.85,.88,1.)*.55;",
-    "  vec3 glow=vec3(.10,.16,.75)*exp(-max(ad-1.,0.)*6.)*.22;", // soft halo outside
+    "  col+=spec*vec3(.82,.95,.96)*.55;",
+    "  vec3 glow=vec3(.05,.30,.55)*exp(-max(ad-1.,0.)*6.)*.22;", // soft halo outside
     "  return col*body+glow*(1.-body);",
     "}",
     "void main(){",

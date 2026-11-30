@@ -13,9 +13,9 @@
   document.body.insertBefore(cv, document.body.firstChild);
   var ctx = cv.getContext("2d");
 
-  var DOT = "rgba(96,165,250,0.85)";            // blue
-  var LINE = "96,165,250";
-  var GLOW = "34,211,238";                      // cyan
+  var DOT = "rgba(79,163,224,0.85)";            // blue
+  var LINE = "79,163,224";
+  var GLOW = "43,181,163";                      // logo teal
   var LINK = 120, RANGE = 140, PUSH = 1.3;
   var W = 0, H = 0, dpr = 1, dots = [], running = true;
   var mouse = { x: -9999, y: -9999, on: false, gx: -9999, gy: -9999 };
@@ -78,7 +78,7 @@
         if (Math.abs(ddx) > LINK || Math.abs(ddy) > LINK) continue;
         var dd = Math.sqrt(ddx * ddx + ddy * ddy);
         if (dd < LINK) {
-          ctx.strokeStyle = "rgba(" + LINE + "," + ((1 - dd / LINK) * 0.35).toFixed(3) + ")";
+          ctx.strokeStyle = "rgba("+LINE+","+((1-dd/LINK) * 0.35).toFixed(3) + ")";
           ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
         }
       }
@@ -89,14 +89,14 @@
       for (var k = 0; k < dots.length; k++) {
         var m = dots[k], md = Math.hypot(m.x - gx, m.y - gy);
         if (md < RANGE * 1.4) {
-          ctx.strokeStyle = "rgba(" + GLOW + "," + ((1 - md / (RANGE * 1.4)) * 0.7).toFixed(3) + ")";
+          ctx.strokeStyle = "rgba("+GLOW+","+((1-md/(RANGE*1.4)) * 0.7).toFixed(3) + ")";
           ctx.lineWidth = 1;
           ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(gx, gy); ctx.stroke();
         }
       }
       var halo = ctx.createRadialGradient(gx, gy, 0, gx, gy, 130);
-      halo.addColorStop(0, "rgba(" + GLOW + ",0.22)");
-      halo.addColorStop(1, "rgba(" + GLOW + ",0)");
+      halo.addColorStop(0, "rgba("+GLOW+",0.22)");
+      halo.addColorStop(1, "rgba("+GLOW+",0)");
       ctx.fillStyle = halo;
       ctx.beginPath(); ctx.arc(gx, gy, 130, 0, Math.PI * 2); ctx.fill();
     }
@@ -108,10 +108,10 @@
 
     if (mouse.on) {
       ctx.save();
-      ctx.shadowColor = "rgba(" + GLOW + ",0.9)"; ctx.shadowBlur = 16;
-      ctx.strokeStyle = "rgba(" + GLOW + ",0.9)"; ctx.lineWidth = 1.5;
+      ctx.shadowColor = "rgba("+GLOW+",0.9)"; ctx.shadowBlur = 16;
+      ctx.strokeStyle = "rgba("+GLOW+",0.9)"; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(mouse.gx, mouse.gy, 10, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = "rgba(" + GLOW + ",1)";
+      ctx.fillStyle = "rgba("+GLOW+",1)";
       ctx.beginPath(); ctx.arc(mouse.gx, mouse.gy, 3.2, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
