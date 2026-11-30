@@ -14,12 +14,16 @@ import logging, os, re, secrets, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 
+from typing import List
+
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from compute.screener_fetch import fetch_and_structure
 from compute.csv_parser import parse_financial_csv
+from compute import annual_report
 from compute.financial_engine import run_full_computation, RATIO_LABELS, CATEGORY_LABELS
 from compute.smart_analysis import run_smart_analysis
 from compute.benchmark import run_benchmark, SECTOR_RANGES
@@ -32,6 +36,15 @@ log = logging.getLogger("finease")
 logging.getLogger("pycel").setLevel(logging.WARNING)       # pycel logs every cell at INFO
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+
+# Local runs: read KEY=value lines from .env (gitignored) so the Gemini key need not be exported
+# in every new terminal. On Render the key comes from the Environment settings instead.
+_env = os.path.join(BASE, ".env")
+if os.path.exists(_env):
+    for _line in open(_env, encoding="utf-8"):
+        _k, _, _v = _line.strip().partition("=")
+        if _k and not _k.startswith("#") and _v and not os.getenv(_k.strip()):
+            os.environ[_k.strip()] = _v.strip().strip('"').strip("'")
 WEB = os.path.join(BASE, "web")
 CACHE_SECONDS = 60 * 60          # re-fetch a company from screener after an hour
 MAX_PEERS = 4
@@ -186,18 +199,40 @@ def report(rid: str, sector: str = Query(None), refresh: bool = False):
 
 
 @app.post("/api/upload")
-async def upload(file: UploadFile = File(...)):
-    raw = await file.read()
-    if len(raw) > 5_000_000:
-        raise HTTPException(413, "File too large (5 MB limit for CSV).")
-    if not (file.filename or "").lower().endswith(".csv"):
-        raise HTTPException(400, "Upload a CSV file (one row per year).")
-    try:
-        structured = parse_financial_csv(raw.decode("utf-8", errors="ignore"))
-    except Exception as ex:
-        raise HTTPException(400, f"Could not read the CSV: {ex}")
+async def upload(files: List[UploadFile] = File(...)):
+    """CSV (one row per year) or one or more annual report PDFs (each gives two years;
+    several reports are merged, the later report winning where years overlap)."""
+    names = [(f.filename or "").lower() for f in files]
+    if all(n.endswith(".pdf") for n in names):
+        if len(files) > 4:
+            raise HTTPException(400, "Upload at most 4 annual reports at a time.")
+        reports = []
+        for f in files:
+            raw = await f.read()
+            if len(raw) > 60_000_000:
+                raise HTTPException(413, f"{f.filename} is too large (60 MB limit per PDF).")
+            try:
+                r = await run_in_threadpool(annual_report.extract, raw)
+            except ValueError as ex:
+                raise HTTPException(400, f"{f.filename}: {ex}")
+            except Exception as ex:
+                log.exception("annual report extraction failed")
+                raise HTTPException(400, f"Could not read {f.filename}: {ex}")
+            r.pop("rows", None)
+            reports.append(r)
+        structured = annual_report.merge(reports) if len(reports) > 1 else reports[0]
+    elif len(files) == 1 and names[0].endswith(".csv"):
+        raw = await files[0].read()
+        if len(raw) > 5_000_000:
+            raise HTTPException(413, "File too large (5 MB limit for CSV).")
+        try:
+            structured = parse_financial_csv(raw.decode("utf-8", errors="ignore"))
+        except Exception as ex:
+            raise HTTPException(400, f"Could not read the CSV: {ex}")
+    else:
+        raise HTTPException(400, "Upload annual report PDFs, or a single CSV (one row per year).")
     if not structured or not structured.get("reporting_periods"):
-        raise HTTPException(400, "No usable rows found in the CSV.")
+        raise HTTPException(400, "No usable data found in the upload.")
     rid = "upload-" + secrets.token_hex(4)
     structured["symbol"] = rid
     e = _store(rid, structured)

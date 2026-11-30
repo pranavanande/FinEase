@@ -406,7 +406,10 @@ def build_workbook(data, path):
         (23, "Equity beta", 1.0, '0.00', F_INPUT, True, "Not on screener: enter from NSE / Bloomberg / your own regression"),
         (24, "Equity risk premium (India)", 0.065, PCT, F_INPUT, False, "Default 6.5% (same as the FinEase DCF agent)"),
         (25, "Pre-tax cost of debt", 0.09, PCT, F_INPUT, True, "Default 9.0% (same as the FinEase DCF agent): replace with the company's borrowing rate"),
-        (26, "Target debt / (debt + equity)", f"=IF({mcap}+Balance_Sheet!{L(nb+1)}26=0,0,Balance_Sheet!{L(nb+1)}26/({mcap}+Balance_Sheet!{L(nb+1)}26))", PCT, F_LINK, True, "Default: current market weights"),
+        (26, "Target debt / (debt + equity)", f"=IF(B30>0,Balance_Sheet!{L(nb+1)}26/(B30+Balance_Sheet!{L(nb+1)}26),"
+                                              f"IF(Balance_Sheet!{L(nb+1)}26+Balance_Sheet!{L(nb+1)}29=0,0,"
+                                              f"Balance_Sheet!{L(nb+1)}26/(Balance_Sheet!{L(nb+1)}26+Balance_Sheet!{L(nb+1)}29)))",
+         PCT, F_LINK, True, "Default: market weights (book equity if market cap is blank)"),
         (27, "Terminal growth rate", 0.05, PCT, F_INPUT, True, "Default 5.0% (long-run nominal GDP-type growth)"),
         (28, "Shares outstanding (crore)", (md.get("shares_outstanding_cr") or f"=Income_Statement!{L(n+1)}22"),
          '#,##0.00', F_INPUT if md.get("shares_outstanding_cr") else F_LINK, False, "Market cap ÷ current price (screener)"),
@@ -574,7 +577,7 @@ def build_workbook(data, path):
     ws.cell(row=r, column=3, value="0 or 1 = ties to screener (screener rounds to whole crores)").font = F_NOTE
     r += 1
     ws.cell(row=r, column=1, value="DCF status").font = F_NORMAL
-    c = ws.cell(row=r, column=2, value='=IF(OR(Valuation!B21<=0,Valuation!B28<=0),"Not meaningful","OK")'); c.font = F_LINK
+    c = ws.cell(row=r, column=2, value='=IF(Assumptions!B29=0,"Enter share price and market cap on Assumptions",IF(OR(Valuation!B21<=0,Valuation!B28<=0),"Not meaningful","OK"))'); c.font = F_LINK
     ws.cell(row=r, column=3, value="Not meaningful = forecast free cash flow is negative: review capex %, margins "
                                    "and growth on Assumptions").font = F_NOTE
     r += 2
@@ -638,6 +641,16 @@ def build_workbook(data, path):
         sh.page_setup.fitToWidth = 1
         sh.page_setup.fitToHeight = 0
 
+    if data.get("data_sheet") == "annual report":
+        _relabel_for_annual_report(wb)
+    # An empty-string cell is saved as an inline string with no text, which Excel treats as corrupt
+    # ("We found a problem with some content... repair?"). Store those cells as truly empty.
+    for sh in wb.worksheets:
+        for row in sh.iter_rows():
+            for c in row:
+                if isinstance(c.value, str) and c.value == "":
+                    c.value = None
+
     wb.calculation.fullCalcOnLoad = True           # Excel / Numbers / LibreOffice recalculate on open
     wb.save(path)
     try:
@@ -645,6 +658,40 @@ def build_workbook(data, path):
     except Exception as e:                         # never fail the download over this
         print(f"  (cached values not added: {e})")
     return path
+
+
+# Same workbook, built from an uploaded annual report: the data sheet holds the report's figures in
+# screener's layout, so only the wording changes (sheet name in formulas, notes and labels).
+_AR_TEXT = [
+    ("Same row names and order as the screener website, with every '+' row expanded (indented). "
+     "Tick any number here against the site; the statement sheets link to these cells.",
+     "Figures copied from the annual report's financial statements, grouped like screener.in (breakdowns "
+     "indented). Tick any number here against the PDF; the statement sheets link to these cells."),
+    ("screener.in data as displayed", "annual report data"),
+    ("Screener rounds every row to whole crores, so a check can read ±1 when the pieces are added up.",
+     "Checks compare totals rebuilt from the line items with the totals printed in the report: they should read 0."),
+    ("Current ratio is not shown: screener does not split current and non-current assets/liabilities.",
+     "Current and quick ratios are in the FinEase app (the annual report splits current and non-current items)."),
+    ("screener.in, at time of fetch", "Not in the annual report: enter the current figure"),
+    ("Market cap ÷ current price (screener)", "Profit ÷ EPS from the annual report"),
+    ("0 or 1 = ties to screener (screener rounds to whole crores)", "0 = ties to the annual report"),
+    ("No issues: screener's line items tie to its totals within tolerance.", "No issues: the report's statements tie out."),
+    ("Screener_Data", "Report_Data"), ("screener.in", "the annual report"),
+    ("Screener", "Report"), ("screener", "report"),
+]
+
+
+def _relabel_for_annual_report(wb):
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if isinstance(c.value, str) and ("creener" in c.value):
+                    v = c.value
+                    for a_, b_ in _AR_TEXT:
+                        v = v.replace(a_, b_)
+                    c.value = v
+    if "Screener_Data" in wb.sheetnames:
+        wb["Screener_Data"].title = "Report_Data"
 
 
 def add_cached_values(path):
@@ -701,6 +748,8 @@ def add_cached_values(path):
             if item.filename in sheet_file:
                 xml = data.decode()
                 xml = cell_re.sub(fill(values.get(sheet_file[item.filename], {})), xml)
+                # belt and braces: an inline-string cell with no text makes Excel offer a "repair"
+                xml = re.sub(r'(<c r="[A-Z]+\d+"[^>]*?)\s+t="inlineStr"\s*(?:></c>|/>)', r'\1/>', xml)
                 data = xml.encode()
             out.writestr(item, data)
     z.close()

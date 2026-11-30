@@ -8,3 +8,4 @@ pycel
 pydantic
 yfinance
 chainlit
+pymupdf

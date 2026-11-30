@@ -203,7 +203,7 @@
 
   // ---------------------------------------------------------------- analyse page
   function renderAnalyse() {
-    setNav("analyse"); setTitle("Analyse company", "Listed company or your own CSV");
+    setNav("analyse"); setTitle("Analyse company", "Listed company, annual report PDF or CSV");
     view.innerHTML = `
       <div class="grid g2">
         <div class="card">
@@ -212,11 +212,12 @@
           ${analyseForm("an-form")}
         </div>
         <div class="card">
-          <h2>Upload a CSV</h2>
-          <p class="hint">One row per year. Columns FinEase reads: FY, Company, Revenue, COGS, EBITDA, Depreciation, Net_Income,
-            Total_Assets, Total_Equity, Total_Debt, Current_Assets, Current_Liabilities, Operating_Cash_Flow, CapEx, EPS.</p>
-          <label class="drop" id="drop"><input type="file" accept=".csv" id="csv" hidden>
-            <div style="font-size:26px">⬆</div><div><b>Drop a CSV here</b> or click to choose</div><div class="faint">Up to 5 MB</div></label>
+          <h2>Upload an annual report</h2>
+          <p class="hint">The company's annual report PDF. FinEase finds the Balance Sheet, Profit &amp; Loss and Cash Flow
+            (consolidated, else standalone), reads both years, and checks they tie out. Add two or three reports
+            (e.g. FY26 + FY24 + FY22) for a longer history. A CSV (one row per year) also works.</p>
+          <label class="drop" id="drop"><input type="file" accept=".pdf,.csv" id="csv" multiple hidden>
+            <div style="font-size:26px">⬆</div><div><b>Drop annual report PDFs here</b> or click to choose</div><div class="faint">Up to 4 PDFs, 60 MB each · or one CSV</div></label>
           <div id="up-status" class="section-gap"></div>
         </div>
       </div>
@@ -230,17 +231,19 @@
       </div>`;
     bindAnalyseForm("an-form");
     const drop = $("#drop"), input = $("#csv");
-    const send = async (file) => {
-      if (!file) return;
-      $("#up-status").innerHTML = `<div class="loading-block"><span class="spinner"></span>Reading ${esc(file.name)}…</div>`;
-      const fd = new FormData(); fd.append("file", file);
+    const send = async (list) => {
+      const files = Array.from(list || []);
+      if (!files.length) return;
+      const pdf = files.some((f) => f.name.toLowerCase().endsWith(".pdf"));
+      $("#up-status").innerHTML = `<div class="loading-block"><span class="spinner"></span>${pdf ? "Finding the financial statements in" : "Reading"} ${esc(files.map((f) => f.name).join(", "))}…</div>`;
+      const fd = new FormData(); files.forEach((f) => fd.append("files", f));
       try { const r = await api("/api/upload", { method: "POST", body: fd }); go(`#/report/${r.id}`); }
       catch (e) { $("#up-status").innerHTML = `<div class="error">${esc(e.message)}</div>`; }
     };
-    input.addEventListener("change", () => send(input.files[0]));
+    input.addEventListener("change", () => send(input.files));
     ["dragover", "dragenter"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
     ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("over")));
-    drop.addEventListener("drop", (e) => { e.preventDefault(); send(e.dataTransfer.files[0]); });
+    drop.addEventListener("drop", (e) => { e.preventDefault(); send(e.dataTransfer.files); });
   }
 
   // ---------------------------------------------------------------- report
@@ -264,7 +267,7 @@
     remember(r);
     setTitle(r.company, `${r.periods[0]}–${r.latest} · ₹ crore · ${r.source || ""}`);
     const yrs = r.periods;
-    const sym = r.symbol.startsWith("upload-") ? "Uploaded CSV" : `NSE: ${r.symbol}`;
+    const sym = r.symbol.startsWith("upload-") ? ((r.source || "").startsWith("annual report") ? "Uploaded annual report" : "Uploaded CSV") : `NSE: ${r.symbol}`;
 
     view.innerHTML = `
       <div class="card">
