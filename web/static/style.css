@@ -399,3 +399,9 @@ body.app .nav a { color: var(--muted); }
 body.app .nav a:hover, body.app .nav a.active { color: #fff; }
 body.app .brand, body.app .brand:hover { color: #fff; }
 .logo { background: linear-gradient(135deg, #3b82f6, #22d3ee); }
+
+/* Square bull logo + separate FinEase wordmark */
+.logo-img { width: 36px; height: 36px; object-fit: contain; display: block; flex: none; }
+.logo-img.sm { width: 24px; height: 24px; }
+.wordmark { color: #fff; font-weight: 700; letter-spacing: -.02em; }
+.wordmark span { color: #29a8e0; }
